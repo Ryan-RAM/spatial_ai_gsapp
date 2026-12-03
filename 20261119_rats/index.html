@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rat City</title>
+  <meta name="description" content="Rats and a night rat patrol on 125th Street, Harlem, drawn as an axonometric from NYC survey data, with an environment designer.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=17">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <nav class="topbar">
+    <div class="logo"><b>Rat City</b><span>125th Street &amp; Amsterdam Avenue, Harlem</span></div>
+    <div class="pages">
+      <button data-page="watch" class="on">Watch</button>
+      <button data-page="design">Let the computer try</button>
+      <button data-page="data">About the data</button>
+    </div>
+    <a class="play-game" href="https://9725lu-alt.github.io/rat-run-125/" target="_blank" rel="noopener" title="Rat Run 125: the game built on Rat City. Play as one rat on the same street.">🐀 Play Rat Run 125 →</a>
+    <div class="rules">
+      <label>Season
+        <select id="season">
+          <option value="summer">Summer — dark at 8:30 pm</option>
+          <option value="fall" selected>Spring / fall — dark at 7 pm</option>
+          <option value="winter">Winter — dark at 4:50 pm</option>
+        </select>
+      </label>
+      <label>Rules
+        <select id="scenario">
+          <option value="y2022">2022 — bags out at 4 pm, no bins</option>
+          <option value="now" selected>Today — bags at 8 pm, bins</option>
+          <option value="design">Your design</option>
+        </select>
+      </label>
+    </div>
+  </nav>
+
+  <!-- WATCH -------------------------------------------------------------------------------------- -->
+  <section class="page" data-page="watch">
+    <div id="cloud" class="cloud"></div>
+    <div id="labels" class="labels"></div>
+    <div class="headline" id="headline">Evening on 125th Street.</div>
+
+    <div class="card time">
+      <div class="clock"><b id="clock">18:30</b><span id="day">Night 1 of 7</span></div>
+      <p id="phase">Evening. The rats are leaving their burrows.</p>
+      <div class="timeline">
+        <div class="tl-row"><span>Trash out</span><i class="tl-band b-bags" id="tl-bags"></i></div>
+        <div class="tl-row"><span>Rats out</span><i class="tl-band b-rats" id="tl-rats"></i></div>
+        <div class="tl-row"><span>Patrol</span><i class="tl-band b-patrol" id="tl-patrol"></i></div>
+        <div class="tl-axis"><span>noon</span><span>6 pm</span><span>midnight</span><span>6 am</span><span>noon</span></div>
+        <i class="tl-now" id="tl-now"></i>
+      </div>
+    </div>
+
+    <div class="card agent hide" id="agent-card">
+      <div class="ag-head"><i id="a-dot"></i><b id="a-name">—</b><span id="a-mode"></span><button id="a-close" title="Close">×</button></div>
+      <div class="ag-body">
+        <canvas id="mind" class="mind"></canvas>
+        <dl id="a-facts"></dl>
+      </div>
+      <p class="tiny">Left: what it knows of the street (grey), its path, what it remembers (yellow), its burrow (red).</p>
+    </div>
+
+    <div class="bar">
+      <button id="btn-pause" class="round" title="Pause (Space)">❚❚</button>
+      <div class="seg" id="speeds">
+        <button data-speed="story" class="on" title="Slows down for chases, skips the day">Story</button>
+        <button data-speed="0.6">Slow</button>
+        <button data-speed="3">Normal</button>
+        <button data-speed="15">Fast</button>
+      </div>
+      <button id="btn-skip">Next night</button>
+      <span class="sep"></span>
+      <button class="bag" id="btn-bag"><canvas id="bag-ico" width="54" height="61"></canvas>Drop a trash bag</button>
+      <span class="sep"></span>
+      <button data-view="city" title="Back to the whole area">Whole area</button>
+      <label class="chk"><input type="checkbox" id="trails" checked>Rat trails</label>
+      <label class="chk"><input type="checkbox" id="real">Real 311 calls</label>
+      <button id="btn-restart" class="ghost" title="Restart the week">Restart</button>
+    </div>
+
+    <div class="banner hide" id="banner"></div>
+    <div class="toast hide" id="toast"></div>
+    <div class="fallback" id="cloud-fallback" hidden>The drawing needs WebGL. Open this page in a recent desktop browser.</div>
+  </section>
+
+  <!-- LEFT: what if…? (folds away) ----------------------------------------------------------------- -->
+  <aside class="wifbar" id="wifbar">
+    <button class="wif-tab" id="wif-toggle" title="Show or hide"><span class="wif-arrow">‹</span><span class="wif-label">What if…?</span></button>
+    <div class="wif-body">
+      <h3>What if we changed the street?</h3>
+      <p class="tiny">Tick a few changes. Try them on the street tonight, or compare a whole week against today's rules.</p>
+      <label class="base">Start from
+        <select id="w-base"><option value="now" selected>Today's rules (bags at 8 pm, some bins)</option><option value="y2022">The 2022 rules (bags at 4 pm, no bins)</option></select>
+      </label>
+      <div id="w-changes" class="changes"></div>
+      <div class="cost"><span id="w-cost">Cost</span><i><em id="w-costbar"></em></i></div>
+      <p class="tiny" id="w-summary"></p>
+      <div class="row wif-actions"><button id="w-watch" class="primary">Try it on the street</button><button id="w-run">Compare a week</button></div>
+      <div id="w-result"></div>
+      <button class="link" data-page="design" id="w-auto">Let the computer try →</button>
+    </div>
+  </aside>
+
+  <!-- RIGHT: what the rats know ------------------------------------------------------------------- -->
+  <aside class="side">
+    <div class="card score">
+      <div><b id="n-rats">0</b><span>rats</span></div>
+      <div class="c-caught"><b id="n-caught">0</b><span>caught</span></div>
+      <div class="c-missed"><b id="n-missed">0</b><span>got away</span></div>
+      <div class="c-car"><b id="n-car">0</b><span>hit by cars</span></div>
+    </div>
+    <div class="card know">
+      <div class="know-head">
+        <h4>What the rats know</h4>
+        <span class="tiny">dark = not yet explored</span>
+      </div>
+      <canvas id="ratmap" class="ratmap" title="Click to look there"></canvas>
+      <div class="know-stats">
+        <div><b id="rm-explored">0%</b><span>of the streets explored</span></div>
+        <div><b id="rm-food">0</b><span>food places known</span></div>
+        <div><b id="rm-shares">0</b><span>times news was shared</span></div>
+      </div>
+      <div class="mlegend"><span><i class="dot" style="background:#f2b81f"></i>food they know</span><span><i style="background:transparent;color:#e0242a;font-style:normal;width:auto">×</i>chased here</span><span><i class="dot" style="background:#5a2a1a;box-shadow:0 0 0 2px #ff7a3c"></i>burrow</span><span><i class="dot" style="background:#ff7a3c"></i>rat out now</span><span><i style="height:0;border-top:2px dashed #f2b81f;width:14px"></i>news shared</span></div>
+      <p class="tiny">Rats start knowing only the ground around their burrow. They learn as they run, tell their colony when they get home, and learn from rats of other burrows they meet by smelling what they ate.</p>
+    </div>
+    <div class="card feedcard">
+      <h4>What just happened</h4>
+      <ul id="feed"><li class="empty">The patrol starts at 7 pm.</li></ul>
+    </div>
+  </aside>
+
+  <!-- DESIGN --------------------------------------------------------------------------------------- -->
+  <section class="page drawer" data-page="design" hidden>
+    <button class="close" data-close title="Back to the street">×</button>
+    <div class="design">
+      <header class="d-head">
+        <p class="kicker">Design the street</p>
+        <h2>Let the computer try</h2>
+        <p>Start from the changes you ticked on the left. The computer searches for better streets, a week of nights at a time.</p>
+      </header>
+
+      <section class="auto">
+        <div class="auto-grid">
+          <div class="auto-card">
+            <h4>You choose, it varies</h4>
+            <p class="tiny">The computer makes two variations of your street and runs each for a week. Pick the one you like; two new variations grow from it. Repeat.</p>
+            <button id="ab-start" class="primary">Show me two options</button>
+            <div id="ab-box" hidden><div class="ab"><div class="variant" id="var-a"></div><div class="variant" id="var-b"></div></div><p id="ab-lineage" class="tiny"></p></div>
+          </div>
+          <div class="auto-card">
+            <h4>It evolves on its own</h4>
+            <p class="tiny">Six generations. Each one makes four variations of the best street so far, runs them, and keeps the winner.</p>
+            <div class="row">
+              <select id="ev-goal"><option value="civic">Goal: fewer rats</option><option value="paradise">Goal: a rat paradise</option></select>
+              <button id="ev-run" class="primary">Evolve</button>
+              <button id="ev-play" disabled>Watch the winner</button>
+            </div>
+            <div id="ev-box" hidden><canvas id="ev-chart" class="chart"></canvas><p id="ev-best" class="tiny"></p></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- DATA ------------------------------------------------------------------------------------------- -->
+  <section class="page drawer" data-page="data" hidden>
+    <button class="close" data-close title="Back to the street">×</button>
+    <div class="data">
+      <div class="d-left">
+        <h2>The real place</h2>
+        <p>125th Street and Amsterdam Avenue, Harlem: about 650 × 700 m from Broadway to Morningside Avenue, W 122nd to W 129th Street, with the General Grant Houses and the 125th Street shops. Buildings are the city's surveyed footprints and roof heights; the ground follows its surveyed elevation points; the simulation runs on 6 m cells.</p>
+        <canvas id="real-chart" class="chart"></canvas>
+        <div class="tiny" id="real-notes"></div>
+      </div>
+      <div class="d-right">
+        <h4>How it works</h4>
+        <ol class="how">
+          <li><b>Trash goes out.</b> Each building sets out bags at the rule's hour; restaurants after closing. Bags tear open hour by hour; bins keep almost everything in.</li>
+          <li><b>Rats forage.</b> They smell food along the open air (about 100 m), run along walls, avoid light and people, and remember where and when they ate, and where they were chased.</li>
+          <li><b>The patrol hunts.</b> Inspectors answer 311 calls with flashlights. A rat in the beam is chased: caught, or it gets away — into its burrow, which gives the burrow away.</li>
+          <li><b>You design.</b> Ask "what if?": tick changes, run a week, compare with today. Or let the computer vary and evolve streets.</li>
+        </ol>
+        <h4>Sources</h4>
+        <ul class="src">
+          <li>NYC 311 Service Requests (rodent), 2023–2026</li>
+          <li>DOHMH Rodent Inspection; Restaurant Inspection Results (04K)</li>
+          <li>DOB NOW Approved Permits: sidewalk sheds, 2023 and today</li>
+          <li>DSNY Litter Basket Inventory</li>
+          <li>NYC Building Footprints (roof heights); Planimetric Elevation Points</li>
+          <li>MTA hourly ridership, 116 St–Columbia</li>
+          <li>OpenStreetMap (ODbL): streets, trees, shops</li>
+        </ul>
+        <p class="tiny"><a href="semantic-model.md">Semantic model</a> · <a href="README.md">README</a> · Spatial AI, Columbia GSAPP · Ryan Fu, Lu Liu, Yifan Zhao</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="start" id="screen-start">
+    <div class="start-card">
+      <p class="kicker">Spatial AI · Columbia GSAPP</p>
+      <h1>Rat City</h1>
+      <p class="lead">Three nights on 125th Street. Rats come out after dark to find the city's trash. A night patrol with flashlights hunts them. You decide what the street looks like.</p>
+      <div class="legend3">
+        <div><i class="lg-rat"></i><b>Rats</b> smell food, keep to the walls, avoid light, remember where they ate</div>
+        <div><i class="lg-ins"></i><b>Inspectors</b> walk with flashlights; a rat in the beam is chased</div>
+        <div><i class="lg-know"></i><b>The rats' map</b> (beside the street) shows what they know: dark at first, filled in as they explore and tell each other</div>
+        <div><i class="lg-car"></i><b>Cars</b> drive the avenues; a rat crossing at the wrong moment goes flying</div>
+        <div><i class="lg-bag"></i><b>Trash</b> goes out by the city's rules — or drop your own bag</div>
+      </div>
+      <button id="btn-start" class="primary big">Start the first night</button>
+    </div>
+  </div>
+
+  <script type="module" src="src/ui/main.js?v=17"></script>
+</body>
+</html>
