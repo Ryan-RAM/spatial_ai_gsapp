@@ -1,6 +1,6 @@
 # spatial_ai_gsapp
 
-ARCH6956-1
+ARCH6956-1, Fall semester in 2026
 
 Instructor: [William Martin](https://awmartin.xyz/spatial-computing/course/)
 
